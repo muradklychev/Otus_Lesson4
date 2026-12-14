@@ -1,7 +1,5 @@
-package test.java.tests;
+package tests.java.tests;
 
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import test.java.config.TestConfig;
 import test.java.driver.WebDriverFactory;
 import test.java.pages.LargeFormPage;
@@ -11,17 +9,25 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.openqa.selenium.WebDriver;
+import java.util.List;
 import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class LargeFormTest {
-    private static final Logger log = LogManager.getLogger(LargeFormTest.class);
+    private static final String LAST_NAME = "Doe";
+    private static final String NICKNAME = "nickname1";
+    private static final String BIRTHDAY = "1990-01-01";
+    private static final String AGE = "30";
+    private static final String COUNTRY = "us";
+    private static final List<String> LANGUAGES = List.of("English", "German");
+    private static final String BIO = "Автотест заполняет большую форму";
+    private static final String EXPERIENCE = "10";
+    private static final String COLOR = "#00ff00";
     private WebDriver driver;
     private LargeFormPage formPage;
     @BeforeEach
     void setUp() {
-        log.info("Запуск теста LargeForm, пользователь: {}", TestConfig.username());
         driver = WebDriverFactory.createChrome();
         formPage = new LargeFormPage(driver);
     }
@@ -32,33 +38,30 @@ public class LargeFormTest {
         String password = TestConfig.password();
         formPage
                 .open()
-                .fillAccount(username, password)
-                .fillDetails()
-                .fillPreferences()
+                .fillAccount(username, LAST_NAME, username + "@example.com", password, NICKNAME)
+                .fillDetails(BIRTHDAY, AGE, COUNTRY, LANGUAGES, BIO)
+                .fillPreferences(EXPERIENCE, COLOR)
                 .acceptTerms();
         assertEquals(password, formPage.enteredPassword(),
-                "Пароль и его подтверждение должны совпадать");
-        log.info("Проверка совпадения пароля и подтверждения пройдена");
+                "Введённый пароль должен сохраниться в поле Password");
         SubmittedFormPage submittedPage = formPage.submit();
         assertEquals("Form Submitted", submittedPage.resultTitle(),
                 "Форма должна быть отправлена");
         Map<String, String> data = submittedPage.submittedData();
         assertEquals(username, data.get("first_name"), "First name должен совпадать с введённым");
-        assertEquals("Doe", data.get("last_name"), "Last name должен совпадать с введённым");
+        assertEquals(LAST_NAME, data.get("last_name"), "Last name должен совпадать с введённым");
         assertEquals(username + "@example.com", data.get("email"), "Email должен совпадать с введённым");
-        assertEquals("1990-01-01", data.get("birthday"), "Birthday должен совпадать с введённым");
+        assertEquals(BIRTHDAY, data.get("birthday"), "Birthday должен совпадать с введённым");
         assertEquals("phone", data.get("contact"), "Contact me by должен совпадать с выбранным");
-        assertEquals("10", data.get("experience"), "Years of experience должен совпадать с установленным");
-        assertEquals("#00ff00", data.get("color"), "Favorite color должен совпадать с установленным");
+        assertEquals(EXPERIENCE, data.get("experience"), "Years of experience должен совпадать с установленным");
+        assertEquals(COLOR, data.get("color"), "Favorite color должен совпадать с установленным");
         assertEquals("accepted", data.get("terms"), "Terms должны быть приняты");
         assertTrue(data.get("interests").contains("testing"), "Среди interests должен быть testing");
         assertTrue(data.get("password").matches("\\*+"),
                 "Пароль на странице должен быть замаскирован звёздочками");
-        log.info("Тест прошёл: форма заполнена, отправлена, данные корректно выведены на страницу");
     }
     @AfterEach
     void tearDown() {
-        log.info("Закрываю браузер");
         if (driver != null) {
             driver.quit();
         }
